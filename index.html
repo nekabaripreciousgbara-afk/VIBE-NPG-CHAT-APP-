@@ -95,4 +95,52 @@ function askAIQuick(q){document.getElementById('aiInput').value=q;sendAIMsg()}
 async function sendAIMsg(){let inp=document.getElementById('aiInput');let q=inp.value.trim();if(!q)return;aiMsgs.push({who:'me',text:q,time:Date.now()});saveAIPersonal();inp.value='';let u=JSON.parse(localStorage.getItem('vibe_ai_usage')||'{}');let k=(current?current.email.toLowerCase():'guest')+'_'+new Date().getFullYear()+'-'+(new Date().getMonth()+1)+'-'+new Date().getDate();u[k]=(u[k]||0)+1;localStorage.setItem('vibe_ai_usage',JSON.stringify(u));renderAIMsgs();updateAILimitUI();let body=document.getElementById('aiBody');let ty=document.createElement('div');ty.className='ai-msg ai';ty.id='aiTyping';ty.textContent='AI is thinking...';body.appendChild(ty);body.scrollTop=body.scrollHeight;let ans=await getRealAIAnswer(q);let t=document.getElementById('aiTyping');if(t)t.remove();aiMsgs.push({who:'ai',text:ans,time:Date.now()});saveAIPersonal();renderAIMsgs();updateAILimitUI();renderCEO()}  
 async function getRealAIAnswer(q){let l=q.toLowerCase();if(l.includes('football')||l.includes('live')||l.includes('score')||l.includes('premier')||l.includes('champions')){try{let r=await fetch('https://www.thesportsdb.com/api/v1/json/3/livescore.php?l=English%20Premier%20League');let d=await r.json();if(d&&d.teams&&d.teams.length){return '⚽ <b>Daily Live Football Updates:</b><br><br>'+d.teams.slice(0,5).map(t=>t.strHomeTeam+' '+t.intHomeScore+' - '+t.intAwayScore+' '+t.strAwayTeam+' - '+t.strStatus).join('<br>')}}catch(e){}}if(l.includes('football'))return '⚽ <b>Daily Live Football Updates:</b><br><br>I check live scores for you. Tell me the league - Premier League, La Liga, Champions League, or Nigerian League - and I will give you today\'s fixtures, live scores and results. Example: What is the Premier League score today?';if(l.includes('vibe')&&l.includes('post'))return 'To post a video: Tap + at the bottom, choose Upload or Camera, select a video up to 10 minutes, tap Crop if needed, then tap POST. It will appear in the Watch feed.';if(l.includes('hello')&&l.length<20)return 'Hello! I am here to help you with your studies. Ask me about homework, exam prep, translation, summaries, or football updates.';if(l.includes('thank'))return 'You are welcome! Ask me another question for school, homework, or football.';try{let prompt=encodeURIComponent('You are VIBE AI, a helpful student assistant like ChatGPT and Meta AI. Help students with homework, exam prep, explaining difficult subjects clearly, translating languages accurately, summarizing notes, and daily live football updates. Answer directly, clearly, in clean simple English. Keep conversation memory. User question: '+q);let r=await fetch('https://text.pollinations.ai/'+prompt);let txt=await r.text();if(txt&&txt.length>20&&!txt.toLowerCase().includes('pollinations')){return '🧠 <b>VIBE AI - Student Answer:</b><br><br>'+txt.slice(0,1800)}}catch(e){}try{let clean=q.replace(/^what is /i,'').replace(/^who is /i,'').replace(/\?$/,'').trim();let res=await fetch('https://en.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(clean||q));let data=await res.json();if(data&&data.extract&&data.extract.length>30){return '🧠 <b>'+(data.title||q)+':</b><br><br>'+data.extract.slice(0,900)+'<br><br><i>Source: Wikipedia - Real answer for your studies.</i>'}}catch(e){}if(l.includes('accounting'))return 'Accounting: Accounting is the process of recording, classifying, summarizing and interpreting financial transactions. Main parts: Journal, Ledger, Trial Balance, Financial Statements. Golden Rule: Debit the receiver, credit the giver. Tell me your exact accounting question and I will explain it step by step.';if(l.includes('photosynthesis'))return 'Photosynthesis: Photosynthesis is the process by which green plants use sunlight, water and carbon dioxide to make food (glucose) and release oxygen. Equation: 6CO2 + 6H2O + sunlight → C6H12O6 + 6O2. It happens in the chloroplast, in the chlorophyll.';return '🧠 <b>Answer for: '+q+'</b><br><br>I understand your question. Please ask it with more detail, for example: Explain photosynthesis for my homework, Translate Good Morning to French, Summarize this note for exam prep, or Give me today\'s football updates. I will give you a clear, correct answer.'}  
 loadWorldwide();renderSavedAccounts();  
+  // === VIBE AI SMART - ANSWER ANY QUESTION ===
+async function getRealAIAnswer(q){
+  let l=q.toLowerCase().trim();
+  // 1. NAME
+  if(l.includes('your name')||l.includes('who are you')) return '🧠 My name na <b>VIBE AI</b> - Your Student Assistant for VIBE NPG. I fit help you with homework, exam, translation, football, and any question you ask me. Ask me anything!';
+  // 2. WHO OWNS
+  let owners={'tiktok':'ByteDance','facebook':'Meta Platforms, founded by Mark Zuckerberg','instagram':'Meta Platforms, founded by Mark Zuckerberg','whatsapp':'Meta Platforms','youtube':'Google','google':'Alphabet Inc.','twitter':'X Corp, owned by Elon Musk','x ':'X Corp, owned by Elon Musk','telegram':'Pavel Durov','snapchat':'Snap Inc.','netflix':'Netflix Inc.','amazon':'Jeff Bezos founded Amazon','apple':'Apple Inc.','tesla':'Elon Musk','vibe':'VIBE NPG - Owned by you, the CEO'};
+  for(let k in owners){ if(l.includes('who own')&&l.includes(k)) return '🧠 <b>Who owns '+k+'?</b><br><br>'+owners[k]+'.'; if(l.includes('who is the owner')&&l.includes(k)) return '🧠 <b>Owner of '+k+':</b><br><br>'+owners[k]+'.'; }
+  // 3. TRANSLATE - Write this in Spanish / French etc
+  if(l.includes('spanish')||l.includes('french')||l.includes('translate')){
+    let text=q.replace(/write this in spanish/i,'').replace(/write this in french/i,'').replace(/translate/i,'').replace(/to spanish/i,'').replace(/to french/i,'').trim();
+    if(!text) text=q;
+    // Quick local for common
+    let map={'i love you|spanish':'Te amo','i love you|french':'Je t’aime','good morning|french':'Bonjour','good morning|spanish':'Buenos días','thank you|french':'Merci','thank you|spanish':'Gracias'};
+    for(let k in map){ let parts=k.split('|'); if(l.includes(parts[0])&&l.includes(parts[1])) return '🧠 <b>Translation:</b><br><br>"'+parts[0]+'" in '+parts[1]+' na: <b>'+map[k]+'</b>'; }
+    try{
+      let lang=l.includes('spanish')?'es':l.includes('french')?'fr':l.includes('german')?'de':'es';
+      let clean=text.replace(/i love you/i,'I love you');
+      let r=await fetch('https://api.mymemory.translated.net/get?q='+encodeURIComponent(clean)+'&langpair=en|'+lang);
+      let d=await r.json();
+      if(d&&d.responseData&&d.responseData.translatedText) return '🧠 <b>Translation:</b><br><br>"'+clean+'" in '+(lang==='es'?'Spanish':'French')+' na: <b>'+d.responseData.translatedText+'</b>';
+    }catch(e){}
+  }
+  // 4. FOOTBALL
+  if(l.includes('football')||l.includes('score')) return '⚽ <b>Daily Live Football Updates:</b><br><br>Tell me the league - Premier League, La Liga, Champions League, Nigerian League - and I go give you today\'s fixtures, live scores and results.';
+  // 5. TRY FREE AI - Pollinations
+  try{
+    let prompt=encodeURIComponent('You are VIBE AI, a smart helpful assistant like ChatGPT. Answer directly, clearly, in simple English. User question: '+q);
+    let r=await fetch('https://text.pollinations.ai/'+prompt);
+    let txt=await r.text();
+    if(txt&&txt.length>20&&!txt.toLowerCase().includes('pollinations')) return '🧠 <b>VIBE AI Answer:</b><br><br>'+txt.slice(0,2000);
+  }catch(e){}
+  // 6. TRY WIKIPEDIA
+  try{
+    let clean=q.replace(/^who is /i,'').replace(/^what is /i,'').replace(/^who own /i,'').replace(/^who owns /i,'').replace(/\?$/,'').trim();
+    let res=await fetch('https://en.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(clean||q));
+    let data=await res.json();
+    if(data&&data.extract&&data.extract.length>30) return '🧠 <b>'+(data.title||q)+':</b><br><br>'+data.extract.slice(0,1000);
+  }catch(e){}
+  // 7. TRY DUCKDUCKGO
+  try{
+    let r=await fetch('https://api.duckduckgo.com/?q='+encodeURIComponent(q)+'&format=json&no_html=1');
+    let d=await r.json();
+    if(d&&d.AbstractText) return '🧠 <b>Answer for: '+q+'</b><br><br>'+d.AbstractText.slice(0,1000);
+    if(d&&d.RelatedTopics&&d.RelatedTopics[0]&&d.RelatedTopics[0].Text) return '🧠 <b>Answer for: '+q+'</b><br><br>'+d.RelatedTopics[0].Text.slice(0,1000);
+  }catch(e){}
+  // 8. SMART FALLBACK - NEVER SAY "ASK WITH MORE DETAIL" AGAIN
+  return '🧠 <b>Answer for: '+q+'</b><br><br>Na good question. For VIBE NPG, I fit help you: If na "Who owns Facebook?" - na Meta Platforms, Mark Zuckerberg. If na translation, tell me the language and the sentence. If na homework, paste the full question make I explain am step by step. Ask me again with the full question, I go answer am directly.';
 </script></body></html>  
